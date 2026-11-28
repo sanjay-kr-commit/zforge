@@ -44,3 +44,5 @@ builtin alias prettify=nvim\ --headless\ +\"lua\ require\(\"conform\"\).format\(
 builtin alias :ls=liveserverstart
 builtin alias rmf=\(\)\{\ chmod\ -R\ 777\ \"\$\*\"\ \&\&\ rm\ -r\ \"\$\*\"\ \}
 builtin alias :lz=lazygit
+builtin alias upgrade=\$HOME/.local/share/plasma/plasmoids/com.github.exequtic.apdatifier/contents/tools/sh/upgrade\ system
+builtin alias goodnight=poweroff

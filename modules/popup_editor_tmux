@@ -19,7 +19,9 @@
 }
 
 build_popup_tmux_editor(){
- unset popup_editor_tmux
+  local _client_height="$(tmux display-message -p '#{client_height}')"
+  local _client_width="$(tmux display-message -p '#{client_width}')"
+  unset popup_editor_tmux
   local popup_editor_tmux="popup_editor_tmux() {"
   popup_editor_tmux+=$'\n'"  tmux display-popup \\"
   if [[ -v POPUP_EDITOR_TMUX_X_CURSOR ]] ; then
@@ -33,12 +35,13 @@ build_popup_tmux_editor(){
     popup_editor_tmux+=$'\n'"    -y '#{cursor_y}' \\"
   fi
   if [[ -v POPUP_EDITOR_TMUX_WIDTH ]]; then
-    popup_editor_tmux+=$'\n'"    -w \"\$POPUP_EDITOR_TMUX_WIDTH\" \\"
+    #echo '"$(( "$(( "$POPUP_EDITOR_TMUX_HEIGHT" * 100 ))" / "$( tmux display-message -p "#{client_height}" )"  ))"'
+    popup_editor_tmux+=$'\n''    -w "$(( "$(( "$POPUP_EDITOR_TMUX_WIDTH" * "$( tmux display-message -p "#{client_width}" )" ))" / 100 ))" \'
   else
     popup_editor_tmux+=$'\n'"    -w \"\$(tmux display -p '#{window_width}')\"  \\"
   fi
   [[ -v POPUP_EDITOR_TMUX_HEIGHT ]] && {
-    popup_editor_tmux+=$'\n'"    -h \"\$POPUP_EDITOR_TMUX_HEIGHT\" \\"
+    popup_editor_tmux+=$'\n''    -h "$(( "$(( "$POPUP_EDITOR_TMUX_HEIGHT" * "$( tmux display-message -p "#{client_height}" )" ))" / 100 ))" \'
   }
   popup_editor_tmux+=$'\n'"    -E \\"
   popup_editor_tmux+=$'\n'"    \"\$POPUP_EDITOR_TMUX\" \"\$@\""
