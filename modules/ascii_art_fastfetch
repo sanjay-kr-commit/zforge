@@ -275,11 +275,7 @@ _ascii_art_refresh_() {
     return
   }
 
-  local _random_art_ls=($( ls "$_ascii_art_dir_" ))
-  local _random="$( cat /dev/urandom | base64 | grep -o '[0-9]' | tr '\n' ' ' | head -c 24 | sed -e 's# ##g' && echo)"
-  local _random=$(( $_random % ${#random_art_ls[@]} ))
-  local random_art="${_random_art_ls[$_random]}"
-
+  local random_art="$( ls "$_ascii_art_dir_" | shuf -n 1 )"
   echo "[modules/ascii-art-fastfetch] using dir : \"$_ascii_art_dir_\"" | debug
   echo "[modules/ascii-art-fastfetch] using art : \"$random_art\"" | debug
   [[ -v LOLCAT_FOR_ASCII_ART_FASTFETCH ]] && {
