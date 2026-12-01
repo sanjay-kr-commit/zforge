@@ -52,10 +52,10 @@ while IFS= read -r line <&3; do
     invalid=""
     c=0
   else
-    if [[ $c > 0 && $c < 4 && $tle == "" ]]; then
+    if (($c > 0 && $c < 4)) && [[ $tle == "" ]]; then
       tle="$(echo $line | grep -v "0m0")"
     fi
-    if [[ $c == 4 ]]; then
+    if (($c == 4)); then
       invalid=$line
     fi
     c=$((c + 1))
