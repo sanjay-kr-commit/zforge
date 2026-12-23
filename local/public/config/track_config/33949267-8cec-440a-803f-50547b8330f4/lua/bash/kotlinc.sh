@@ -102,12 +102,20 @@ if [[ "$arg" == "main" ]] && [[ -f "$build_gradle_path/build.gradle.kts" ]]; the
   main_class="$(grep "mainClass \+= \+" "$build_gradle_file" | grep -o "\"[^\"]\+\"" | sed -e 's#^"##g' -e 's#"$##g')"
   if [[ ! -z "$main_class" ]]; then
     package_name="$(grep "package" "$2" | cut -d ' ' -f2)"
+    named_id="$(sed -e 's#^\.##g' <<<"$package_name.$(grep -o "@file:JvmName.\+" "$2" | grep -o "\"[^\"]\+\"" | sed -e 's#^"##g' -e 's#"$##g')")"
     first_id="$(sed -e 's#^\.##g' <<<"$package_name.$(grep -o "[^\/]\+$" <<<"$2" | sed -e 's#.kt#Kt#g')")"
     second_id="$(sed -e 's#^\.##g' <<<"$package_name.$(grep -o "[^\/]\+$" <<<"$2" | sed -e 's#.kt##g')")"
-    if [[ "$first_id" != "$main_class" ]] && [[ "$second_id" != "$main_class" ]]; then
+    if [[ "$named_id" != "$main_class" ]] && [[ "$first_id" != "$main_class" ]] && [[ "$second_id" != "$main_class" ]]; then
+      if [[ "$named_id" != "$package_name." ]] && [[ ! -z "$named_id" ]]; then
+        echo "Trying : \"$named_id\""
+        runCustomGradleFile "$named_id"
+        status="$?"
+        (($status > 0)) || exit
+      fi
       echo "Trying : \"$first_id\""
       runCustomGradleFile "$first_id"
-      (($? > 0)) && {
+      status="$?"
+      (($status > 0)) && {
         clear
         echo "Failed : \"$first_id\""
         echo "Trying : \"$second_id\""
