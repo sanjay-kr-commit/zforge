@@ -1,4 +1,4 @@
-local opts = {
+local oil_opts = {
   columns = {
     "icon",
     "permissions",
@@ -14,7 +14,7 @@ local opts = {
 
 return {
   "stevearc/oil.nvim",
-  opts = opts,
+  opts = oil_opts,
   keys = {
     {
       "<leader>o",
@@ -38,23 +38,3 @@ return {
   -- Lazy loading is not recommended because it is very tricky to make it work correctly in all situations.
   lazy = false,
 }
-
---local oil_preview_group = vim.api.nvim_create_augroup("OilAutoPreview", {})
---
---vim.api.nvim_create_autocmd("FileType", {
---  pattern = "oil",
---  callback = function(args)
---    vim.api.nvim_create_autocmd("CursorMoved", {
---      group = oil_preview_group,
---      buffer = args.buf,
---      once = true,
---      callback = function()
---        vim.schedule(function()
---          require("oil.actions").preview.callback({
---            vertical = true,
---          })
---        end)
---      end,
---    })
---  end,
---})

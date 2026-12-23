@@ -1,7 +1,7 @@
 #!/bin/bash
 
 runFile() {
-  kotlinc $2 -include-runtime -d /dev/shm/main.jar &
+  kotlinc "$2" -include-runtime -d /dev/shm/main.jar &
   pid=$!
 
   sign="-"
@@ -30,35 +30,34 @@ runFile() {
 
   cd /dev/shm/
   kotlin main.jar
-  cd $1
+  cd "$1"
   rm /dev/shm/main.jar
 
 }
 
 isGradleBased="$(echo "$1" | grep -o "src/\(main\|test\)/kotlin")"
+[[ -z "$isGradleBased" ]] || {
+  build_gradle_path="$(grep -o "src/\(main\|test\)/kotlin/[a-zA-Z\.\/]*" <<<"$1")"
+  build_gradle_path="${1%$build_gradle_path}"
+  while [[ ! -z "$build_gradle_path" ]] &&
+    [[ "$build_gradle_path" != "$HOME" ]] &&
+    [[ ! -f "$build_gradle_path/build.gradle.kts" ]] &&
+    [[ ! -f "$build_gradle_path/build.gradle" ]]; do
+    build_gradle_path="$(dirname "$build_gradle_path")"
+  done
+  if [[ -z "$build_gradle_path" ]] || [[ "$build_gradle_path" == "$HOME" ]] || [[ "$build_gradle_path" == "/" ]]; then
+    isGradleBased=""
+  fi
+}
 
-if [[ -z $isGradleBased ]]; then
-  runFile $1 $2
+if [[ -z "$isGradleBased" ]]; then
+  runFile "$1" "$2"
   exit
 fi
 
 arg="$(echo $isGradleBased | grep -o "\(test\|main\)")"
 arg="$(echo $arg | sed -s 's/main/run/g')"
 
-projRootPath="$(echo "$1" | sed "s|$isGradleBased.*||")"
-
-if [[ ! -z "$(ls $projRootPath | grep -o ".*gradle.*")" ]]; then
-  echo "gradle $arg"
-  gradle $arg
-  exit
-fi
-
-projRootPath="$(echo "${projRootPath%/}" | sed 's:/[^/]*$::')"
-
-if [[ ! -z "$(ls $projRootPath | grep -o ".*gradle.*")" ]]; then
-  echo "gradle $arg"
-  gradle $arg
-  exit
-fi
-
-runFile $1 $2
+echo "app working dir : $build_gradle_path"
+cd "$build_gradle_path"
+gradle "$arg"

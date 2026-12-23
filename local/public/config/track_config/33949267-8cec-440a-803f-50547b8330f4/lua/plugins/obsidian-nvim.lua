@@ -20,10 +20,8 @@ return {
       },
       {
         name = "work",
-        path = "~/vaults/work",
+        path = "~/Documents/work/",
       },
     },
-
-    -- see below for full list of options 👇
   },
 }
