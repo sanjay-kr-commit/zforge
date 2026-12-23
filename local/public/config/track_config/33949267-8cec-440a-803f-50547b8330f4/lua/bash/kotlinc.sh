@@ -1,5 +1,41 @@
 #!/bin/bash
 
+runCustomGradleFile() {
+
+  init_script="$(mktemp /dev/shm/kotlinc-init.XXXXXX.gradle.kts)"
+
+  trap 'rm -f "$init_script"' EXIT
+
+  cat <<'EOF' >"$init_script"
+import org.gradle.api.tasks.JavaExec
+import org.gradle.api.tasks.SourceSetContainer
+
+val targetDirPath = providers.gradleProperty("targetDir").orNull
+    ?: System.getProperty("user.dir")
+val customMain = providers.gradleProperty("mainClass").orNull
+val targetDir = java.io.File(targetDirPath).canonicalFile
+
+allprojects {
+    afterEvaluate {
+        if (projectDir.canonicalFile == targetDir && customMain != null) {
+            val mainSourceSet = extensions
+                .findByType(SourceSetContainer::class.java)
+                ?.findByName("main") ?: return@afterEvaluate
+
+            tasks.register("runCustom", JavaExec::class.java) {
+                classpath = mainSourceSet.runtimeClasspath
+                mainClass.set(customMain)
+                workingDir = projectDir
+            }
+        }
+    }
+}
+EOF
+
+  gradle -I "$init_script" runCustom -PtargetDir="${build_gradle_path:-$PWD}" -PmainClass="$1"
+
+}
+
 runFile() {
   kotlinc "$2" -include-runtime -d /dev/shm/main.jar &
   pid=$!
@@ -55,9 +91,32 @@ if [[ -z "$isGradleBased" ]]; then
   exit
 fi
 
-arg="$(echo $isGradleBased | grep -o "\(test\|main\)")"
-arg="$(echo $arg | sed -s 's/main/run/g')"
-
 echo "app working dir : $build_gradle_path"
 cd "$build_gradle_path"
+
+arg="$(echo "$isGradleBased" | grep -o "\(test\|main\)")"
+
+# custum file run logic
+if [[ "$arg" == "main" ]] && [[ -f "$build_gradle_path/build.gradle.kts" ]]; then
+  build_gradle_file="$(realpath "$build_gradle_path/build.gradle.kts")"
+  main_class="$(grep "mainClass \+= \+" "$build_gradle_file" | grep -o "\"[^\"]\+\"" | sed -e 's#^"##g' -e 's#"$##g')"
+  if [[ ! -z "$main_class" ]]; then
+    package_name="$(grep "package" "$2" | cut -d ' ' -f2)"
+    first_id="$(sed -e 's#^\.##g' <<<"$package_name.$(grep -o "[^\/]\+$" <<<"$2" | sed -e 's#.kt#Kt#g')")"
+    second_id="$(sed -e 's#^\.##g' <<<"$package_name.$(grep -o "[^\/]\+$" <<<"$2" | sed -e 's#.kt##g')")"
+    if [[ "$first_id" != "$main_class" ]] && [[ "$second_id" != "$main_class" ]]; then
+      echo "Trying : \"$first_id\""
+      runCustomGradleFile "$first_id"
+      (($? > 0)) && {
+        clear
+        echo "Failed : \"$first_id\""
+        echo "Trying : \"$second_id\""
+        runCustomGradleFile "$second_id"
+      }
+      exit
+    fi
+  fi
+fi
+
+arg="$(echo $arg | sed -s 's/main/run/g')"
 gradle "$arg"
